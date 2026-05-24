@@ -1,0 +1,19 @@
+{
+  "name": "update-taxrate",
+  "version": "1.0.0",
+  "description": "Atualiza taxa de câmbio USD no SAP Service Layer a partir da API do Banco Central",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "keywords": ["sap", "service-layer", "exchange-rate", "bcb"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^16.4.5"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
