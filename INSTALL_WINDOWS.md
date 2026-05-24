@@ -116,28 +116,65 @@ Para executar automaticamente, você pode configurar como Tarefa Agendada ou Ser
 
 ### Opção A: Tarefa Agendada (Recomendado)
 
-#### 6.1. Criar Script de Execução
+#### 6.1. Preparar Script de Execução
 
-Crie um arquivo `run.bat` na pasta do projeto:
+O projeto já inclui dois scripts batch prontos:
 
-```cmd
-notepad run.bat
-```
+**Opção 1: `run.bat` (Recomendado)**
+- Usa NVM automaticamente
+- Configura variáveis de ambiente
+- Verifica se Node.js está disponível
 
-Adicione o seguinte conteúdo:
+**Opção 2: `run-direct.bat` (Alternativa)**
+- Usa caminho direto do Node.js
+- Mais simples, mas requer ajuste manual do caminho
 
-```batch
-@echo off
-cd /d C:\Services\update-taxrate
-C:\Users\%USERNAME%\AppData\Roaming\nvm\v22.22.1\node.exe index.js
-```
+#### 6.1.1. Descobrir o Caminho do Node.js
 
-**Nota**: Ajuste o caminho do Node.js conforme sua instalação. Para descobrir o caminho:
+Abra o Prompt de Comando e execute:
+
 ```cmd
 where node
 ```
 
-Salve e feche o arquivo.
+Exemplo de saída:
+```
+C:\Program Files\nodejs\node.exe
+C:\Users\SeuUsuario\AppData\Roaming\nvm\v22.22.1\node.exe
+```
+
+Use o caminho que contém `nvm\v22.22.1`.
+
+#### 6.1.2. Ajustar o Script (se necessário)
+
+Se o `run.bat` não funcionar, edite o `run-direct.bat`:
+
+```cmd
+notepad run-direct.bat
+```
+
+Localize a linha:
+```batch
+set NODE_PATH=%APPDATA%\nvm\v22.22.1\node.exe
+```
+
+Ajuste a versão conforme o caminho descoberto no passo anterior.
+
+#### 6.1.3. Testar o Script
+
+Execute o script manualmente:
+
+```cmd
+run.bat
+```
+
+ou
+
+```cmd
+run-direct.bat
+```
+
+Verifique se o script executa sem erros.
 
 #### 6.2. Criar Tarefa Agendada
 
@@ -219,12 +256,68 @@ type logs\log_20260524.txt
 
 ## 8. Solução de Problemas
 
-### Erro: "node não é reconhecido como comando"
+### Erro: "node não é reconhecido como comando" no script .bat
 
-**Solução**: 
-1. Feche e abra novamente o Prompt de Comando
-2. Verifique se o Node.js está ativo: `nvm use 22`
-3. Verifique o PATH do sistema
+**Causa**: O NVM não está configurado corretamente no PATH ou o script não está inicializando o NVM.
+
+**Soluções**:
+
+#### Solução 1: Usar run-direct.bat
+
+1. Descubra o caminho do Node.js:
+   ```cmd
+   where node
+   ```
+
+2. Edite o `run-direct.bat`:
+   ```cmd
+   notepad run-direct.bat
+   ```
+
+3. Ajuste a linha `set NODE_PATH=` com o caminho correto
+
+4. Salve e teste:
+   ```cmd
+   run-direct.bat
+   ```
+
+#### Solução 2: Verificar instalação do NVM
+
+1. Verifique se o NVM está instalado:
+   ```cmd
+   nvm version
+   ```
+
+2. Liste as versões do Node.js instaladas:
+   ```cmd
+   nvm list
+   ```
+
+3. Ative o Node.js 22:
+   ```cmd
+   nvm use 22
+   ```
+
+4. Teste manualmente:
+   ```cmd
+   node --version
+   ```
+
+#### Solução 3: Adicionar NVM ao PATH do Sistema
+
+1. Pressione `Win + Pause` ou vá em **Sistema > Configurações Avançadas do Sistema**
+2. Clique em **Variáveis de Ambiente**
+3. Em **Variáveis do Sistema**, localize **Path** e clique em **Editar**
+4. Adicione (se não existir):
+   - `%APPDATA%\nvm`
+   - `%ProgramFiles%\nodejs`
+5. Clique em **OK** e reinicie o Prompt de Comando
+
+### Erro: "node não é reconhecido" na Tarefa Agendada
+
+**Causa**: A Tarefa Agendada executa em um contexto diferente sem as variáveis de ambiente do usuário.
+
+**Solução**: Use sempre o `run-direct.bat` com caminho completo do Node.js para Tarefas Agendadas.
 
 ### Erro: "Certificado SSL"
 
