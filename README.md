@@ -1,6 +1,6 @@
-# Update Tax Rate - Atualização de Taxa de Câmbio USD no SAP
+# Update Tax Rate - Atualização de Taxas de Câmbio no SAP
 
-Este projeto Node.js busca a taxa de câmbio do dólar (USD) da API do Banco Central do Brasil e atualiza no SAP Service Layer.
+Este projeto Node.js busca as taxas de câmbio (USD e EUR) da API do Banco Central do Brasil e atualiza no SAP Service Layer.
 
 ## Requisitos
 
@@ -49,13 +49,16 @@ npm start
 ```
 
 O script irá:
-1. Buscar a taxa de câmbio do **último dia útil** na API do BCB
-2. Fazer login no SAP Service Layer
-3. Atualizar a taxa de câmbio USD no SAP com a **data atual**
-4. Fazer logout do SAP
-5. Registrar todas as operações em `./logs/log_YYYYMMDD.txt`
+1. Buscar as taxas de câmbio (**USD** e **EUR**) do **último dia útil** na API do BCB
+2. Filtrar apenas o **Fechamento PTAX** de cada moeda
+3. Fazer login no SAP Service Layer
+4. Atualizar cada taxa de câmbio no SAP com a **data atual**
+5. Fazer logout do SAP
+6. Registrar todas as operações em `./logs/log_YYYYMMDD.txt`
 
-**Importante**: A taxa consultada é do último dia útil (dia anterior), mas é aplicada no SAP com a **data atual**.
+**Importante**: 
+- As taxas consultadas são do último dia útil (Fechamento PTAX), mas são aplicadas no SAP com a **data atual**
+- O sistema processa **USD (Dólar)** e **EUR (Euro)** automaticamente
 
 ## Logs
 
@@ -79,11 +82,27 @@ Os logs são salvos automaticamente no diretório `./logs/` com o formato `log_Y
 
 ## API do Banco Central
 
-O projeto utiliza a API PTAX do BCB para obter a taxa de câmbio:
-- Endpoint: `https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarDia(dataCotacao=@dataCotacao)?@dataCotacao='mm-dd-yyyy'&$format=json`
-- Formato de data: **mm-dd-yyyy** (ex: 05-22-2026)
-- Retorna: `cotacaoCompra`, `cotacaoVenda`, `dataHoraCotacao`
-- O sistema busca automaticamente o **último dia útil** (ignora sábados e domingos)
+O projeto utiliza a API PTAX do BCB para obter as taxas de câmbio:
+
+### Endpoint
+```
+https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaDia(moeda=@moeda,dataCotacao=@dataCotacao)?@moeda='USD'&@dataCotacao='05-20-2026'
+```
+
+### Parâmetros
+- **moeda**: Código da moeda (USD, EUR, etc.)
+- **dataCotacao**: Data no formato **mm-dd-yyyy** (ex: 05-20-2026)
+
+### Retorno
+A API retorna múltiplos boletins (Abertura, Intermediário, Fechamento PTAX). O sistema filtra apenas o **Fechamento PTAX** e utiliza a propriedade `cotacaoVenda`.
+
+### Moedas Processadas
+- **USD** - Dólar Americano
+- **EUR** - Euro
+
+### Comportamento
+- Busca automaticamente o **último dia útil** (ignora sábados e domingos)
+- Filtra apenas cotações do tipo **"Fechamento PTAX"**
 
 ## SAP Service Layer
 

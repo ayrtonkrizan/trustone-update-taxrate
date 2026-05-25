@@ -1,6 +1,6 @@
 # Instalação no Windows - Update Tax Rate
 
-Guia completo para instalar e configurar o serviço de atualização de taxa de câmbio no Windows.
+Guia completo para instalar e configurar o serviço de atualização de taxas de câmbio (USD e EUR) no Windows.
 
 ## Pré-requisitos
 

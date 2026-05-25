@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 import { logger } from './src/logger.js';
-import { getExchangeRate } from './src/bcb.js';
+import { getExchangeRates } from './src/bcb.js';
 import { SAPServiceLayer } from './src/sap.js';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
@@ -9,7 +9,7 @@ dotenv.config();
 
 async function main() {
   logger.info('========================================');
-  logger.info('Iniciando processo de atualização de taxa de câmbio');
+  logger.info('Iniciando processo de atualização de taxas de câmbio');
   logger.info('========================================');
 
   try {
@@ -19,26 +19,40 @@ async function main() {
       throw new Error('Variáveis de ambiente não configuradas. Verifique o arquivo .env');
     }
 
-    const exchangeRateData = await getExchangeRate();
+    const exchangeRates = await getExchangeRates();
 
-    if (!exchangeRateData) {
+    if (!exchangeRates || exchangeRates.length === 0) {
       logger.warn('Nenhuma taxa de câmbio disponível para atualizar');
       logger.info('Processo finalizado sem atualizações');
       return;
     }
 
-    logger.info(`Taxa encontrada: ${exchangeRateData.rate} para ${exchangeRateData.datePTAX}`);
-
     const sap = new SAPServiceLayer(SAP_SERVER, SAP_COMPANY, SAP_USER, SAP_PASS);
 
     await sap.login();
 
-    await sap.updateCurrencyRate('USD', exchangeRateData.dateSAP, exchangeRateData.rate);
+    let successCount = 0;
+    let errorCount = 0;
+
+    for (const rateData of exchangeRates) {
+      try {
+        logger.info(`Processando ${rateData.currency}: ${rateData.rate}`);
+        await sap.updateCurrencyRate(rateData.currency, rateData.dateSAP, rateData.rate);
+        successCount++;
+      } catch (error) {
+        logger.error(`Erro ao atualizar ${rateData.currency}: ${error.message}`);
+        errorCount++;
+      }
+    }
 
     await sap.logout();
 
     logger.info('========================================');
-    logger.success('Processo finalizado com sucesso!');
+    logger.info(`Moedas atualizadas com sucesso: ${successCount}`);
+    if (errorCount > 0) {
+      logger.warn(`Moedas com erro: ${errorCount}`);
+    }
+    logger.success('Processo finalizado!');
     logger.info('========================================');
 
   } catch (error) {

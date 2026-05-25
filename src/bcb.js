@@ -28,53 +28,83 @@ function formatDateSAP(date) {
   return `${year}${month}${day}`;
 }
 
-export async function getExchangeRate() {
+async function getCurrencyRate(currencyCode, datePTAX) {
+  const apiUrl = `${BCB_API_BASE_URL}/CotacaoMoedaDia(moeda=@moeda,dataCotacao=@dataCotacao)?@moeda='${currencyCode}'&@dataCotacao='${datePTAX}'`;
+  
+  logger.info(`Buscando taxa de ${currencyCode} para o dia: ${datePTAX}`);
+  
+  const response = await fetch(apiUrl, {
+    headers: {
+      'accept': 'application/json;odata.metadata=minimal'
+    }
+  });
+  
+  if (!response.ok) {
+    throw new Error(`Erro na API do BCB para ${currencyCode}: ${response.status} ${response.statusText}`);
+  }
+  
+  const data = await response.json();
+  
+  if (!data.value || data.value.length === 0) {
+    logger.warn(`Nenhuma cotação encontrada para ${currencyCode} em ${datePTAX}`);
+    return null;
+  }
+  
+  const fechamentoPTAX = data.value.find(item => item.tipoBoletim === 'Fechamento PTAX');
+  
+  if (!fechamentoPTAX) {
+    logger.warn(`Fechamento PTAX não encontrado para ${currencyCode} em ${datePTAX}`);
+    return null;
+  }
+  
+  const rate = fechamentoPTAX.cotacaoVenda;
+  
+  logger.success(`Taxa de ${currencyCode} encontrada: ${rate} (Fechamento PTAX - ${datePTAX})`);
+  
+  return {
+    currency: currencyCode,
+    rate: parseFloat(rate),
+    dataHoraCotacao: fechamentoPTAX.dataHoraCotacao
+  };
+}
+
+export async function getExchangeRates() {
   try {
-    logger.info('Iniciando busca da taxa de câmbio na API PTAX do BCB...');
+    logger.info('Iniciando busca das taxas de câmbio na API PTAX do BCB...');
     
     const lastBusinessDay = getLastBusinessDay();
     const datePTAX = formatDatePTAX(lastBusinessDay);
-    
-    const apiUrl = `${BCB_API_BASE_URL}/CotacaoDolarDia(dataCotacao=@dataCotacao)?@dataCotacao='${datePTAX}'&$format=json`;
-    
-    logger.info(`Buscando taxa para o dia: ${datePTAX}`);
-    
-    const response = await fetch(apiUrl, {
-      headers: {
-        'accept': 'application/json;odata.metadata=minimal'
-      }
-    });
-    
-    if (!response.ok) {
-      throw new Error(`Erro na API do BCB: ${response.status} ${response.statusText}`);
-    }
-    
-    const data = await response.json();
-    
-    if (!data.value || data.value.length === 0) {
-      logger.warn(`Nenhuma cotação encontrada para ${datePTAX}`);
-      return null;
-    }
-    
-    const cotacao = data.value[0];
-    const rate = cotacao.cotacaoVenda;
-    
-    logger.success(`Taxa de câmbio encontrada: ${rate} (Data: ${datePTAX})`);
-    
     const today = new Date();
     const dateSAPCurrent = formatDateSAP(today);
     
-    logger.info(`Taxa será atualizada no SAP para a data atual: ${dateSAPCurrent}`);
+    logger.info(`Data de consulta: ${datePTAX}`);
+    logger.info(`Data de atualização no SAP: ${dateSAPCurrent}`);
     
-    return {
-      date: lastBusinessDay,
-      dateSAP: dateSAPCurrent,
-      datePTAX: datePTAX,
-      rate: parseFloat(rate)
-    };
+    const currencies = ['USD', 'EUR'];
+    const rates = [];
+    
+    for (const currency of currencies) {
+      const rateData = await getCurrencyRate(currency, datePTAX);
+      if (rateData) {
+        rates.push({
+          ...rateData,
+          dateSAP: dateSAPCurrent,
+          datePTAX: datePTAX
+        });
+      }
+    }
+    
+    if (rates.length === 0) {
+      logger.warn('Nenhuma taxa de câmbio disponível');
+      return null;
+    }
+    
+    logger.info(`Total de ${rates.length} moeda(s) encontrada(s)`);
+    
+    return rates;
     
   } catch (error) {
-    logger.error(`Erro ao buscar taxa de câmbio: ${error.message}`);
+    logger.error(`Erro ao buscar taxas de câmbio: ${error.message}`);
     throw error;
   }
 }
