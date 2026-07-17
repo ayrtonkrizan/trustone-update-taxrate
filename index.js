@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 import { logger } from './src/logger.js';
-import { getExchangeRates } from './src/bcb.js';
+import { getExchangeRates } from './src/providers/index.js';
 import { SAPServiceLayer } from './src/sap.js';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
@@ -10,6 +10,7 @@ dotenv.config();
 async function main() {
   logger.info('========================================');
   logger.info('Iniciando processo de atualização de taxas de câmbio');
+  logger.info(`Moeda base: ${(process.env.BASE_CURRENCY || 'BRL').trim().toUpperCase()}`);
   logger.info('========================================');
 
   try {
