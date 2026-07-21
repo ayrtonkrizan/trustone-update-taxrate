@@ -49,8 +49,8 @@ async function getCurrencyRate(currencyCode, baseCurrency, dateISO, providers) {
     logger.warn(`Nenhuma cotação encontrada para ${currencyCode} em ${dateISO}`);
     return null;
   }
-
-  const rate = parseFloat(data.rate);
+  // Alterado para vir inteiro - David Seabra 21-07
+  const rate = Math.round(parseFloat(data.rate));
 
   logger.success(`Taxa de ${currencyCode} encontrada: ${rate} (${currencyCode}/${baseCurrency} - ${dateISO})`);
 
